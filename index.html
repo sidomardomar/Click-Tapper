@@ -81,14 +81,15 @@
             position: relative;
             overflow: hidden;
         }
-        .btn:hover { background: var(--text-main); color: #000; }
-        .btn:active { transform: scale(0.98); }
+        .btn:hover:not(:disabled) { background: var(--text-main); color: #000; }
+        .btn:active:not(:disabled) { transform: scale(0.98); }
+        .btn:disabled { cursor: not-allowed; opacity: 0.8; }
 
         .btn-green { border-color: var(--accent-green); color: var(--accent-green); }
-        .btn-green:hover { background: var(--accent-green); color: #000; box-shadow: 0 0 15px var(--accent-green); }
+        .btn-green:hover:not(:disabled) { background: var(--accent-green); color: #000; box-shadow: 0 0 15px var(--accent-green); }
         
         .btn-red { border-color: var(--accent-red); color: var(--accent-red); }
-        .btn-red:hover { background: var(--accent-red); color: #000; box-shadow: 0 0 15px var(--accent-red); }
+        .btn-red:hover:not(:disabled) { background: var(--accent-red); color: #000; box-shadow: 0 0 15px var(--accent-red); }
 
         /* Hook & Text boxes */
         .noir-box {
@@ -260,7 +261,8 @@
                 <!-- Javascript will populate this -->
             </div>
 
-            <button class="btn" style="margin-top: 20px;" onclick="location.reload()">Selesaikan Modul</button>
+            <!-- Diperbarui: Tombol disesuaikan untuk integrasi SCORM -->
+            <button id="btn-selesai-lms" class="btn" style="margin-top: 20px;" onclick="kirimNilaiSCORM()">Selesaikan Modul</button>
         </div>
 
         <footer>Education & Training Dept. © 2026</footer>
@@ -381,7 +383,6 @@
             }
         }
         document.getElementById('muteBtn').addEventListener('click', toggleAudio);
-
 
         // --- 4. GAME FLOW LOGIC ---
         function switchScreen(id) {
@@ -543,6 +544,34 @@
                 setTimeout(playCorrect, 500); setTimeout(playCorrect, 700);
             } else {
                 setTimeout(playWrong, 500);
+            }
+        }
+
+        // --- 5. SCORM INTEGRATION ---
+        function kirimNilaiSCORM() {
+            // Konversi skor agar sesuai standar LMS (Minimal 0, Maksimal 100)
+            let nilaiAkhir = state.score < 0 ? 0 : (state.score > 100 ? 100 : state.score);
+
+            // Cek apakah game berjalan di dalam iframe (LMS)
+            if (window.parent && window.parent !== window) {
+                // Kirim pesan ke SCORM Wrapper
+                window.parent.postMessage({
+                    jenis: "GAME_SELESAI",
+                    nilai: nilaiAkhir
+                }, "*"); 
+                
+                // Berikan umpan balik visual kepada peserta
+                const btnSelesai = document.getElementById('btn-selesai-lms');
+                btnSelesai.innerText = "NILAI TEREKAM! SILAKAN LANJUT DI LMS";
+                btnSelesai.style.backgroundColor = "var(--accent-green)";
+                btnSelesai.style.color = "#000";
+                btnSelesai.style.borderColor = "var(--accent-green)";
+                btnSelesai.disabled = true;
+                
+            } else {
+                // Fallback jika game diuji coba langsung di GitHub Pages (tanpa LMS)
+                alert("Sesi Selesai! Skor akhir Anda: " + state.score + "\n(Jika di LMS, ini akan otomatis terekam)");
+                location.reload();
             }
         }
     </script>
